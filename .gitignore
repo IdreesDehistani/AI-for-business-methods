@@ -1,0 +1,14 @@
+# Large raw data (not my part; GitHub discourages >50MB)
+UserReviews.xlsx
+ExpertReviews.xlsx
+sales.xlsx
+
+# Lecture tutorials & personal files (course material, not my work)
+TTs/
+
+# Jupyter / Python cruft
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/
