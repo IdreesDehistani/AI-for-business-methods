@@ -1,4 +1,4 @@
-# BootlegPictures — Release Strategy Prediction
+# BootlegPictures — Release Strategy 
 
 ## Business problem
 BootlegPictures is a streaming service releasing ~30 films/year. For each film it must decide:
