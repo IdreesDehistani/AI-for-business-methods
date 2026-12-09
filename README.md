@@ -11,6 +11,15 @@ to profit and half of all films don't.
 **Business question:** Should a film go to cinemas, and if so, in which season, and should it focus on
 the domestic market or release worldwide?
 
+## Sub-questions
+| # | Question | Target | Decision it informs |
+|---|---|---|---|
+| Q1 | Will the film make a profit in cinemas? | `profitable` | Cinemas vs. platform (upside) |
+| Q2 | Will the film flop (earn < budget worldwide)? | `flop` | Cinemas vs. platform (downside risk) |
+| Q3 | How much will it earn opening weekend? | `opening_weekend` | Which season gives the strongest start |
+| Q4 | Will > half of worldwide box office come from outside domestic? | `mostly_international` | Home market vs. worldwide |
+
+
 ## Targets
 | Owner | Target | Type | What it measures |
 |---|---|---|---|
@@ -19,13 +28,7 @@ the domestic market or release worldwide?
 | JP | `opening_weekend` (log) | Regression | How big the first weekend is |
 | Idrees | `international_share` (intl ÷ worldwide) | Classification | Where the money comes from |
 
-## Sub-questions
-| # | Question | Target | Decision it informs |
-|---|---|---|---|
-| Q1 | Will the film make a profit in cinemas? | `profitable` | Cinemas vs. platform (upside) |
-| Q2 | Will the film flop (earn < budget worldwide)? | `flop` | Cinemas vs. platform (downside risk) |
-| Q3 | How much will it earn opening weekend? | `opening_weekend` | Which season gives the strongest start |
-| Q4 | Will > half of worldwide box office come from outside domestic? | `mostly_international` | Home market vs. worldwide |
+
 
 ## Work split & cleaning tasks
 | Owner | File | Columns | Cleaning |
