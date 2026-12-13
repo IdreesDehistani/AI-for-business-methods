@@ -1,7 +1,7 @@
 # BootlegPictures — Film Acquisition Prediction
 
 ## Business problem
-BootlegPictures is a streaming platform that buys distribution rights to finished films before general release, either at festivals such as Sundance or through direct offers from agencies and directors. Each year its acquisition team reviews hundreds of films. For each film it must decide **whether to buy**, **how much to bid**, **whether to give the film a cinema run first**, and, for films that skip festivals or haven't been to one yet, **whether to bid early, before the critics' reviews come out**. Today these calls rely on gut feeling and past purchases. We build models that predict a film's outcome from what is known when it is offered to us, sometimes before any critic has reviewed it.
+BootlegPictures is a streaming platform that buys distribution rights to finished films before general release, either at festivals such as Sundance or through direct offers from agencies and directors. Each year its acquisition team reviews hundreds of films. For each film it must decide **whether to buy**, **how much to pay**, **whether to give the film a cinema run first**, and, for films that skip festivals or haven't been to one yet, **whether to buy early, before the critics' reviews come out**. Today these calls rely on gut feeling and past purchases. We build models that predict a film's outcome from what is known when it is offered to us, sometimes before any critic has reviewed it.
 
 **Stakeholder:** BootlegPictures' acquisition team.
 
@@ -14,7 +14,7 @@ Each team member owns one target. Film counts are Metacritic films matched to sa
 |---|---|---|---|---|---|
 | 1 | How much will the film earn? | `log_revenue` = log(worldwide box office) | Regression | 5,118 | Bid ceiling, e.g. at most X% of predicted revenue |
 | 2 | Will it lose money? | `flop` = worldwide box office < production budget | Classification | 3,221 | If P(flop) is above a threshold, bid less or skip cinemas and release straight to streaming |
-| 3 | Will critics give it a positive review? | `critics_positive` = metascore ≥ 61 (Metacritic's "generally favorable" range) | Classification | 8,000 | For films offered before any reviews exist: bid early, or wait for the reviews |
+| 3 | Will critics give it a positive review? | `critics_positive` = metascore ≥ 61 (Metacritic's "generally favorable" range) | Classification | 8,000 | For films offered before any reviews exist: buy it now, or wait for the reviews |
 | 4 | Will audiences like it? | `userscore` = Metacritic user score (alternative: opening weekend, ~6,600) | Regression | 6,773 | How strongly to promote the film on the platform after the cinema window |
 
 All models use the agreed time split: **train 2000–2013, validation 2014–2016, test 2017–2019**. 2020–2021 are excluded because of COVID. The `split` column in `master_clean.csv` already holds this. Hyperparameters are chosen on the validation years, and the test years are used once, for the final evaluation.
