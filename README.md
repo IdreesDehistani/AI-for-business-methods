@@ -99,7 +99,50 @@ A model may only use information that exists when the film is offered to us. Any
 
 ### 6.2 SQ2: Will the film lose money in cinemas?
 
-<!-- TO BE WRITTEN BY LUCA: Luca's question -->
+The question. Once a film's festival reviews are out, the acquisition team has to decide how much to bid and whether the film gets a cinema run or goes straight to our platform. A cinema run costs money, and if the film earns less than it cost to make, that money is lost. SQ2 predicts whether a film will be a flop: worldwide box office below its production budget. 3,221 films have both a budget and a box office figure, and 28% of the training films are flops.
+
+Features. Budget (log scale, with an outlier flag), runtime, metascore, genre, creative type, studio type and the 20 largest studios, age rating, release season, and the experience and box-office track record of the director and the cast. The track record is the average worldwide box office of their earlier films only, with a "no history" flag, so the model never sees the future.
+
+We also turned the critic reviews into numbers. Each review (at most 30 per film, only those published up to 7 days after release) was embedded with the Hugging Face model all-MiniLM-L6-v2. The review vectors were averaged per film, and SVD, fitted on the training films, reduced them to 20 components. We also added how much the critics disagree (the spread of their scores). Unlike in SQ3, the text stays in the model: without it, validation F1 dropped from 0.534 to 0.505. So the way critics write about a film adds something on top of the metascore.
+
+Models. A logistic regression as the baseline, a random forest and a Keras neural network, all tuned on the validation years. For the network, the loss curve showed the validation loss rising after epoch 29, so we train it for 29 epochs. The random forest had the best validation F1 (0.534, against 0.518 for the logistic regression and 0.511 for the network), so it is the model we chose and explain.
+
+Results on the test years (2017 to 2019), never seen during training or tuning:
+
+Model	Accuracy	F1	Precision	Recall	ROC-AUC
+Always predict "no flop"	0.769	0.000	n/a	0.000	0.500
+Logistic regression (baseline)	0.667	0.502	0.383	0.726	0.730
+Random forest (chosen)	0.721	0.498	0.425	0.600	0.752
+Neural network	0.723	0.513	0.432	0.632	0.755
+
+Always predicting "no flop" gives the highest accuracy but never catches a flop, which is why F1 is our main metric. On the test years the neural network comes out slightly ahead. We still report the random forest, because we chose it on validation before looking at the test set, and switching afterwards would turn the test set into a selection set. The gaps are 1 to 2 F1 points on about 95 test flops, so one or two films. All three models land in the same place, which tells us the limit is the information in the data (we have no marketing spend, competition or word of mouth), not the choice of model.
+
+What drives the prediction. SHAP on the test films shows that the metascore is the strongest single input: the risk barely changes for scores below 50 and drops sharply above 70. Taken together, the 20 review components carry the most weight as a group, followed by studio type (films from the majors flop less). Budget has an inverted-U effect: films between roughly $1M and $25M carry the highest risk, and films above about $65M rarely flop. A strong director track record lowers the risk a little.
+
+Answer to SQ2. Partly, but well enough to be useful. On films the model had never seen, it ranks a risky film above a safe one about 75% of the time (ROC-AUC 0.752), with an F1 of 0.498. When it warns that a film will flop, it is right 42% of the time, almost twice the 23% of test films that really flopped, and it catches 6 out of 10 flops.
+
+Recommendations for the acquisition team:
+
+Situation	Flops (train films)	What to do
+All films (base rate)	28%	
+Metascore 80 or higher	8%	Cinema release, normal bid
+Metascore below 40	36%	Bid lower or release on the platform only
+Budget $1M to $20M	35%	Check the model's flop risk before planning a cinema run
+Budget over $100M	8%	Flop risk is low; use SQ1 to set the bid
+Major studio	21%	
+Independent studio	40%	Bid lower unless the reviews are strong
+
+We suggest flagging films at a predicted risk of 0.5 and letting the team review each flagged film, so the model screens and a person decides. If a false alarm is expensive, use 0.6: on the validation films it then flags 18% of the films and 56% of its warnings are right, but it catches only 41% of the flops. If a missed flop is expensive, use 0.4: it catches 83% of the flops but flags 59% of the films.
+
+Our counterfactual analysis tried 8 test films that the model correctly predicted as flops. Three could be saved by a realistic change, each through a different lever: Berlin Syndrome with a metascore of 82 instead of 70, White Boy Rick with a budget of about $47M instead of $30M, and Roman J. Israel, Esq. with a director whose earlier films earned about $115M instead of $50M. For the other five, no nearby change flips the prediction. Assassination Nation, for example, would need a budget of $117M instead of $7M and a metascore of 89 instead of 56. These films are risky in several ways at once. So the team should bid after the festival reviews are out, and treat films that stay risky under every realistic change as candidates for a platform-only release.
+
+Limitations.
+
+Flop definition: "box office below budget" ignores marketing costs, so it undercounts real losses. The Best of Enemies (2019) earned $10.3M on a $10M budget and doesn't count as a flop, but it almost certainly lost money.
+Only films with a budget: the 3,221 films with a known budget lean towards bigger releases.
+Review timing: 47% of the reviews have no date and are kept under the festival assumption, so the text features may be slightly optimistic.
+Drift and a small test set: the flop rate falls from 28% (train) to 23% (test) while the average metascore rises, and the test set has only about 95 flops, so the scores can move a few points.
+Correlation, not cause: SHAP and the counterfactuals show what the model uses. They don't prove that a bigger budget would make a film profitable.
 
 ### 6.3 SQ3: Will critics like the film? (Idrees)
 
@@ -153,7 +196,7 @@ The 70 and 50 cutoffs are round numbers we chose before looking at either split,
 | Sub-question | Type | Chosen model | Test result |
 |---|---|---|---|
 | SQ1 How much will the film earn? | Regression | Random forest | RMSE (log) 1.928, R² 0.668 |
-| SQ2 Will it lose money in cinemas? | Classification | Random forest | F1 0.484, ROC-AUC 0.752 |
+| SQ2 Will it lose money in cinemas? | Classification | Random forest | F1 0.498, ROC-AUC 0.752 |
 | SQ3 Will critics like the film? | Classification | Random forest | F1 0.743, ROC-AUC 0.797 |
 | SQ4 Will audiences like the film? | Regression | Neural network | MAE 0.834, R² 0.179 |
 
