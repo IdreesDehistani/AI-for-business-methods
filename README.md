@@ -1,76 +1,175 @@
-# BootlegPictures — Film Acquisition Prediction
+# BootlegPictures: Predicting a Film's Outcome Before We Buy It
 
-## Business problem
-BootlegPictures is a streaming platform that buys distribution rights to finished films before general release, either at festivals such as Sundance or through direct offers from agencies and directors. Each year its acquisition team reviews hundreds of films. For each film it must decide **whether to buy**, **how much to pay**, **whether to give the film a cinema run first**, and, for films that skip festivals or haven't been to one yet, **whether to buy early, before the critics' reviews come out**. Today these calls rely on gut feeling and past purchases. We build models that predict a film's outcome from what is known when it is offered to us, sometimes before any critic has reviewed it.
+**AI Methods for Business, DDB Master, Amsterdam University of Applied Sciences, 2026-2027**
+**Team:** Audrey, Luca, Idrees, JP
 
-**Stakeholder:** BootlegPictures' acquisition team.
+---
 
-**Main question:** For a film offered to us, what commercial outcome should we expect, and how should that change our bid and release plan?
+## 1. The business problem
 
-## Sub-questions and targets
-Each team member owns one target. Film counts are Metacritic films matched to sales data, 2000–2019 (from `master_clean.csv`).
+BootlegPictures is a streaming platform (made up for this assignment) that buys the distribution rights to finished films before they are released. Films reach us in two ways: at festivals such as Sundance, or as direct offers from agencies and directors. Every year the acquisition team looks at hundreds of them and has to make four calls for each film:
 
-| # | Sub-question | Target (y) | Model type | Films | Decision it drives |
-|---|---|---|---|---|---|
-| 1 | How much will the film earn? | `log_revenue` = log(worldwide box office) | Regression | 5,118 | Bid ceiling, e.g. at most X% of predicted revenue |
-| 2 | Will it lose money? | `flop` = worldwide box office < production budget | Classification | 3,221 | If P(flop) is above a threshold, bid less or skip cinemas and release straight to streaming |
-| 3 | Will critics give it a positive review? | `critics_positive` = metascore ≥ 61 (Metacritic's "generally favorable" range) | Classification | 8,000 | For films offered before any reviews exist: buy it now, or wait for the reviews |
-| 4 | Will audiences like it? | `userscore` = Metacritic user score (alternative: opening weekend, ~6,600) | Regression | 6,773 | How strongly to promote the film on the platform after the cinema window |
+1. Should we buy it?
+2. How much should we pay?
+3. Should it get a cinema run first, or go straight to the platform?
+4. If the film hasn't been reviewed yet, should we buy now or wait for the critics?
 
-All models use the agreed time split: **train 2000–2013, validation 2014–2016, test 2017–2019**. 2020–2021 are excluded because of COVID. The `split` column in `master_clean.csv` already holds this. Hyperparameters are chosen on the validation years, and the test years are used once, for the final evaluation.
+Today these calls are based on gut feeling and on what worked in the past. Our goal is to replace that with models that predict how a film will do, using only what we know at the moment the film is offered to us.
 
-## Why this needs machine learning
-The decision is made per film, so it needs a per-film prediction, not a group average.
+**Stakeholder:** the BootlegPictures acquisition team.
 
-- **Statistics alone:** "Family films earn $X on average in winter." This describes past groups and says nothing specific about a new film.
-- **Our models:** a prediction for this specific film, combining its budget, director and cast track record, studio, genre, runtime, rating, release season, metascore and the text of its critic reviews. Each of these signals is weak on its own (for example, every single correlation with `flop` is below 0.2) and some effects are not linear (mid-budget films flop most often), so they have to be combined by a model.
+## 2. Main research question
 
-The critic reviews and plot summaries need a transformer to turn them into numbers, which is itself a reason the problem cannot be solved with descriptive statistics.
+**For a film offered to us, what commercial outcome should we expect, and how should that change our bid and release plan?**
 
-## Inputs and leakage rules
-A model may only use information available when the film is offered to us. Anything known only after release would leak the answer (the model would see information it cannot have in practice).
+### Answer
 
-| Allowed inputs (x) | Not allowed as inputs |
+<!-- TO BE WRITTEN: answer to the main research question (one teammate will add this) -->
+
+## 3. Sub-questions
+
+Each team member owns one sub-question and builds the full pipeline for it: features, a transformer step with SVD, three models (a baseline, a random forest and a neural network), evaluation and explainability.
+
+| # | Sub-question | Target | Type | Films | Decision it supports | Owner |
+|---|---|---|---|---|---|---|
+| SQ1 | How much will the film earn? | `log_revenue`, the log of worldwide box office | Regression | 5,118 | Bid ceiling, for example at most X% of predicted revenue | Audrey |
+| SQ2 | Will the film lose money in cinemas? | `flop` = 1 if worldwide box office is below the production budget | Classification | 3,221 | Bid less or skip cinemas when the flop risk is high | Luca |
+| SQ3 | Will critics like the film? | `critics_positive` = 1 if metascore is 61 or higher | Classification | 8,000 | For films offered before any reviews exist: buy now or wait | Idrees |
+| SQ4 | Will audiences like the film? | `userscore`, the Metacritic user score (0 to 10) | Regression | 6,773 | How strongly to promote the film on the platform after its cinema run | JP |
+
+A metascore of 61 is where Metacritic's "generally favorable" range starts, which is why we use it as the cutoff for SQ3.
+
+## 4. Why this needs machine learning
+
+The acquisition team decides film by film, so it needs a prediction for each film, not a group average. Descriptive statistics can tell us that "family films earn more in winter on average", but that says nothing about the specific film on the table.
+
+A film's outcome depends on many weak signals at once: budget, the director's and cast's track record, studio, genre, runtime, age rating, release season and, for some questions, what critics wrote about it. No single one of these is strong on its own (for example, every individual correlation with `flop` is below 0.2), and some effects are not linear (mid-budget films flop most often). A model is needed to combine them. Critic reviews and plot summaries are free text, so we also need a transformer to turn them into numbers before any model can use them.
+
+## 5. Data and approach
+
+### 5.1 Data
+
+We combined the Metacritic dataset with the box office sales data from Brightspace. Films were matched on a cleaned title plus release year (one year of difference allowed), and duplicates were removed. We kept films from 2000 to 2019. We left out 2020 and 2021 because COVID closed cinemas and would distort every money-related target. The result is `master_clean.csv`, with 8,000 films. Every sub-question starts from this file and keeps only the films where its own target is known.
+
+| Step | Owner |
 |---|---|
-| Production budget (log scale, + `budget_missing` flag) | User score (except as the target of model 4) |
-| Genre, creative type, keywords (post-deal keywords removed) | Opening weekend |
-| Studio, plus director and cast **history** (only films released strictly earlier) | Theatre count, average run per theatre |
-| Runtime, age rating, release season | Domestic, international or worldwide box office |
-| Metascore, assuming critics review the film at the festival before the deal | Awards, Oscar keywords, "Early / Simultaneous VOD release" keyword |
-| **Critic review text** (transformer embeddings, reduced with SVD) | Number of critic reviews (grows after release: a wider release gets more reviews) |
-| Spread of critic scores (`critic_score_std`) | `year` (the model is used on future years; it makes a model extrapolate a past trend) |
-| | `has_summary`, `cast_missing` (their share changes a lot between periods, so they partly encode the year) |
+| Sales money columns, outliers, first target definitions | Luca |
+| Sales film information: release date and season, genre, runtime, creative type, keywords | Audrey |
+| Metacritic categories: rating, studio (major or independent), genre, director, cast | Idrees |
+| Matching sales and Metacritic films, cleaning plot summaries | JP |
+| Master table (`master_clean.csv`): merging everything, removing duplicates, adding the split and the targets | Idrees |
+| Shared features: director and cast history, budget, genres | Luca |
+| Critic review cleaning and embeddings | JP and Luca |
 
-**Exception for model 3:** metascore, critic review text and `critic_score_std` are not allowed as inputs, because the target is built from them and they don't exist yet for films offered before any reviews. Model 3 uses the plot-summary text (transformer + SVD) instead.
+### 5.2 Time-based split
 
-**Review leakage rule:** critic reviews published more than 7 days after release are dropped, because a late review can mention how the film did at the box office. Undated reviews are kept under the festival assumption (a limitation we report).
+We split by release year, because BootlegPictures will always use the model on films newer than the ones it learned from:
 
-In `master_clean.csv` the columns needed to build targets but never allowed as inputs are listed in `LEAKAGE_COLS`: worldwide, domestic and international box office, opening weekend, user score, and the targets themselves.
-
-## Data and cleaning
-| Step | Owner | File | What |
-|---|---|---|---|
-| Sales money columns + targets | Luca | `LA_sales_money_cleaning.ipynb` | Impossible values, outliers, time split, first target definitions |
-| Sales film info | Audrey | `AI_methods_Cleaned_Audrey.ipynb` | Release date → season, genre, runtime (60–240 rule), creative type, keywords |
-| Metacritic categories | Idrees | `metacritic_eda_cleaning_idrees.ipynb` | Rating, studio (major/independent), genre, director, cast |
-| Join + text | JP | `JP_Movie_Data_Cleaning_and_Matching.ipynb` | Title matching on title + year (±1), summary cleaning, `has_summary` |
-| **Master table** | Idrees | `02_master_cleaning_idrees.ipynb` → `master_clean.csv` | Merges the above, removes duplicate films, keeps 2000–2019, one column per variable, removes post-deal keywords, checks scores, flags missing budget, adds `split` and the targets (`critics_positive` is built in `03_features_idrees.ipynb`) |
-| Critic review embeddings | JP | `shared_reviews_jp.ipynb` | Review cleaning, 7-day leakage rule, DistilBERT embeddings |
-
-**Everyone builds their model from `master_clean.csv`** and filters only the rows where their own target exists. Imputation (e.g. median budget), scaling, encoding and SVD are learned on the training set only.
-
-## Model notebooks (one pipeline per member)
-Every member does their own feature engineering, Hugging Face transformer step, SVD, three models (baseline, random forest, neural network), evaluation and explainability (SHAP + counterfactuals) for their own target.
-
-| Member | Target | Notebooks |
+| Set | Years | Films |
 |---|---|---|
-| Audrey | `log_revenue` | *(to add)* |
-| Luca | `flop` | `01_LUCA_shared_features_v3.ipynb` (features, director/cast history) → `01b_LUCA_review_embeddings_v3.ipynb` (MiniLM review embeddings + SVD) → `02_LUCA_flop_models_v3.ipynb` (models, evaluation, SHAP, counterfactuals) |
-| Idrees | `critics_positive` | `03_features_idrees.ipynb` → `04_text_svd_idrees.ipynb` → `05_models_idrees.ipynb` |
-| JP | `userscore` | `shared_reviews_jp.ipynb` → *(to add)* |
+| Train | 2000 to 2013 | 5,194 |
+| Validation | 2014 to 2016 | 1,487 |
+| Test | 2017 to 2019 | 1,319 |
 
-## Code marking
-Every code cell starts with the author's name, e.g. `# === LUCA ===`. Cells drafted with help from an LLM are also marked `LLM-assisted (Claude)`, and code adapted from the course tutorials cites the tutorial, as the module guide requires.
+Imputation, scaling, encoding and SVD are learned on the training films only. Hyperparameters are chosen on the validation years. Each model is then retrained on train plus validation and evaluated on the test years once, at the end.
 
-## Data
-The raw and cleaned data files (Brightspace Metacritic and sales data) are **not** part of this repository. Place them in the same folder as the notebooks to run them.
+### 5.3 What the models are allowed to see
+
+A model may only use information that exists when the film is offered to us. Anything known only after release would leak the answer.
+
+| Allowed as input | Not allowed as input |
+|---|---|
+| Production budget (log scale) with a `budget_missing` flag | Domestic, international and worldwide box office |
+| Genre, creative type, keywords (post-deal keywords removed) | Opening weekend, theatre count, average run per theatre |
+| Studio type, and director and cast history (only films released earlier) | User score (except as the SQ4 target) |
+| Runtime, age rating, release season | Awards, Oscar keywords, "Video-on-Demand release" keywords |
+| Metascore, critic review text and the spread of critic scores (SQ1, SQ2 and SQ4 only, see below) | Number of critic reviews, because it grows after a wide release |
+| | `year`, because the model is used on future years and would just extend a past trend |
+| | `has_summary` and `cast_missing`, because their share changes so much between periods that they partly encode the year |
+
+**Timing assumption.** SQ1, SQ2 and SQ4 assume the film is offered after its festival premiere, when the first critic reviews are out. SQ3 is for films offered before any critic has seen them, so it never uses metascore, review text or critic score spread. Its target is built from those, and they don't exist yet at that point.
+
+**Review leakage rule.** Reviews published more than 7 days after release are dropped, because a late review can mention how the film did at the box office. Our data doesn't have festival dates, so reviews up to 7 days after release and the final metascore stand in for what the team would know at the festival. This makes SQ1, SQ2 and SQ4 slightly optimistic, and we report it as a limitation.
+
+## 6. Results per sub-question
+
+### 6.1 SQ1: How much will the film earn?
+
+<!-- TO BE WRITTEN BY AUDREY: Audrey's question -->
+
+### 6.2 SQ2: Will the film lose money in cinemas?
+
+<!-- TO BE WRITTEN BY LUCA: Luca's question -->
+
+### 6.3 SQ3: Will critics like the film? (Idrees)
+
+**The question.** Some films are offered to us before any critic has reviewed them. If we wait for the reviews, a competitor might buy the film first. If we buy early, we risk paying for a film the critics will dislike. SQ3 predicts, using only what is known before the reviews, whether critics will rate the film "generally favorable" (metascore of 61 or higher).
+
+**Features.** Budget and a missing-budget flag, runtime, season, age rating, creative type, studio type (major or independent), genre, whether the film is in a foreign language, and the track record of the director and the lead actor. The track record is the average metascore of their earlier films only, so the model never sees the future. When someone has no earlier film in our data, we fill in the training median and add a "no history" flag.
+
+We also embedded the plot summaries with DistilBERT and reduced them to 20 components with SVD. On validation this raised F1 only from 0.714 to 0.717, and summaries are missing for up to two thirds of the newer films. We therefore left the text out of the final model.
+
+**Models.** A logistic regression as the baseline, a random forest and a Keras neural network, all tuned on the validation years. The random forest had the best validation F1 (0.731), so it is the model we chose and explain.
+
+**Results on the test years (2017 to 2019), never seen during training or tuning:**
+
+| Model | Accuracy | F1 | Precision | Recall | ROC-AUC |
+|---|---|---|---|---|---|
+| Always predict "not liked" | 0.456 | 0.000 | n/a | n/a | n/a |
+| Logistic regression (baseline) | 0.729 | 0.755 | 0.742 | 0.769 | 0.797 |
+| **Random forest (chosen)** | **0.726** | **0.743** | **0.758** | **0.728** | **0.797** |
+| Neural network | 0.732 | 0.758 | 0.746 | 0.770 | 0.797 |
+
+All three models end up very close on the test years, and the neural network comes out slightly ahead. We still report the random forest, because we chose it on validation before looking at the test set, and picking a winner afterwards would be cheating. The fact that all three land in the same place tells us the result is stable, not a lucky model.
+
+**What drives the prediction.** SHAP on the test films shows that the type of film carries the most weight (genre, creative type, studio type and age rating), followed closely by the director's track record. Season and runtime matter very little.
+
+**Answer to SQ3.** Yes, we can predict critics' reactions before any reviews exist, well enough to support the decision. On films the model had never seen, it reaches an F1 of 0.743. When it says "critics will like this film", it is right about 76% of the time, and it finds about 73% of the films that do end up with good reviews.
+
+**Recommendations for the acquisition team:**
+
+| Situation | Liked by critics (train) | Liked by critics (test) | What to do |
+|---|---|---|---|
+| All films (base rate) | 41% | 54% | |
+| Director's earlier films average 70 or more | 73% | 78% | Buy early, the risk is low |
+| Director's earlier films average below 50 | 16% | 17% | Wait for the reviews |
+| No director history, independent documentary | 72% | 89% | Buy early |
+| No director history, major-studio action film | 23% | 11% (only 28 films) | Wait for the reviews |
+
+The 70 and 50 cutoffs are round numbers we chose before looking at either split, and train and test agree on all of them. Changing the release season, runtime or age rating cannot turn a predicted "not liked" into "liked" (our counterfactual analysis found no such change), and the cut of a finished film is locked anyway. Whether critics will like a film is mostly decided by who made it and what kind of film it is, so that is where the team should look before buying early.
+
+**Limitations.**
+- **Drift:** 41% of the training films were liked by critics against 54% of the test films. A model trained on older films tends to under-predict positive reviews for the newest ones, and the higher share of positives also makes test F1 look a bit better than it would on older years.
+- **Missing history:** our data starts in 2000, so a director's earlier career is invisible. Some of the "no history" films are not real debuts.
+- **Missing budgets:** the budget is missing for 51% of the training films and 67% of the test films. For those films the model only knows the budget is unknown, not what it was.
+- **Correlation, not cause:** SHAP shows what the model uses, not what makes critics like a film. A strong director history predicts good reviews in our data, it does not guarantee them.
+
+### 6.4 SQ4: Will audiences like the film?
+
+<!-- TO BE WRITTEN BY JP: JP's question -->
+
+## 7. Summary of chosen models (test years 2017 to 2019)
+
+| Sub-question | Type | Chosen model | Test result |
+|---|---|---|---|
+| SQ1 How much will the film earn? | Regression | Random forest | RMSE (log) 1.928, R² 0.668 |
+| SQ2 Will it lose money in cinemas? | Classification | Random forest | F1 0.484, ROC-AUC 0.752 |
+| SQ3 Will critics like the film? | Classification | Random forest | F1 0.743, ROC-AUC 0.797 |
+| SQ4 Will audiences like the film? | Regression | Neural network | MAE 0.834, R² 0.179 |
+
+Every model was chosen on the validation years before the test set was used.
+
+## 8. Files and how to run them
+
+| Notebook | Contents |
+|---|---|
+| `01_cleaning_eda.ipynb` | Matching the two datasets, cleaning, master table, shared features, then the EDA for each sub-question |
+| `02_features.ipynb` | Critic review and plot summary embeddings (transformers), SVD, and the feature set for each sub-question |
+| `03_models.ipynb` | Baseline, random forest and neural network for each sub-question, tuning on validation, evaluation on test, and a summary table |
+| `04_explainability.ipynb` | SHAP, ALE and counterfactuals (DiCE) for each chosen model, plus recommendations |
+
+**To run:** put the data files (the Brightspace Metacritic file, the sales file and the critic reviews file) in the `data/` folder next to the notebooks' folder. Open the notebooks from their own folder and run them in order, 1 to 4, using Restart and Run All. The first run of notebook 2 downloads the transformer models and embeds about 150,000 reviews, which is slow without a GPU. Cached embeddings are reused when they are already in `data/`.
+
+## 9. Code marking
+
+Every code cell starts with its author's marker: `# Author: Audrey`, `# === LUCA ===`, `#Idrees (Ai-Assisted, Claude)` or `# === JP ===`. Cells drafted with help from an LLM are marked as such, and code adapted from the course tutorials names the tutorial, as the module guide requires. A few cells that only connect the notebooks to each other are marked `# === INTEGRATION | LLM-generated (Claude Code) ===`.
