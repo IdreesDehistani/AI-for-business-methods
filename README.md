@@ -107,7 +107,7 @@ A model may only use information that exists when the film is offered to us. Any
 
 **Features.** Budget and a missing-budget flag, runtime, season, age rating, creative type, studio type (major or independent), genre, whether the film is in a foreign language, and the track record of the director and the lead actor. The track record is the average metascore of their earlier films only, so the model never sees the future. When someone has no earlier film in our data, we fill in the training median and add a "no history" flag.
 
-We also embedded the plot summaries with DistilBERT and reduced them to 20 components with SVD. On validation this raised F1 only from 0.714 to 0.717, and summaries are missing for up to two thirds of the newer films. We therefore left the text out of the final model.
+We also embedded the plot summaries with DistilBERT and reduced them to 20 components with SVD. With the logistic regression, adding the text raised validation F1 only from 0.714 to 0.717, and summaries are missing for up to two thirds of the newer films. We therefore left the text out of the final model.
 
 **Models.** A logistic regression as the baseline, a random forest and a Keras neural network, all tuned on the validation years. The random forest had the best validation F1 (0.731), so it is the model we chose and explain.
 
@@ -122,7 +122,7 @@ We also embedded the plot summaries with DistilBERT and reduced them to 20 compo
 
 All three models end up very close on the test years, and the neural network comes out slightly ahead. We still report the random forest, because we chose it on validation before looking at the test set, and picking a winner afterwards would be cheating. The fact that all three land in the same place tells us the result is stable, not a lucky model.
 
-**What drives the prediction.** SHAP on the test films shows that the type of film carries the most weight (genre, creative type, studio type and age rating), followed closely by the director's track record. Season and runtime matter very little.
+**What drives the prediction.** SHAP on the test films shows that genre carries the most weight, followed by the director's track record, and then creative type, studio type and age rating at about the same level. Budget, the lead actor's history and release season matter much less. Genre is made of 24 columns added together, which partly explains why it comes out on top as a group.
 
 **Answer to SQ3.** Yes, we can predict critics' reactions before any reviews exist, well enough to support the decision. On films the model had never seen, it reaches an F1 of 0.743. When it says "critics will like this film", it is right about 76% of the time, and it finds about 73% of the films that do end up with good reviews.
 
@@ -136,12 +136,12 @@ All three models end up very close on the test years, and the neural network com
 | No director history, independent documentary | 72% | 89% | Buy early |
 | No director history, major-studio action film | 23% | 11% (only 28 films) | Wait for the reviews |
 
-The 70 and 50 cutoffs are round numbers we chose before looking at either split, and train and test agree on all of them. Changing the release season, runtime or age rating cannot turn a predicted "not liked" into "liked" (our counterfactual analysis found no such change), and the cut of a finished film is locked anyway. Whether critics will like a film is mostly decided by who made it and what kind of film it is, so that is where the team should look before buying early.
+The 70 and 50 cutoffs are round numbers we chose before looking at either split, and train and test agree on all of them. For Joker (2019), which the model predicted as "not liked", our counterfactual analysis found no change in release season, runtime or age rating that flips the prediction. When every feature was allowed to change, all five counterfactuals needed a director with a much stronger track record (an average of 76 to 90 instead of 53). The cut of a finished film is locked anyway. So, at least for films like this one, critics' reactions are mostly decided by who made the film and what kind of film it is, and that is where the team should look before buying early.
 
 **Limitations.**
 - **Drift:** 41% of the training films were liked by critics against 54% of the test films. A model trained on older films tends to under-predict positive reviews for the newest ones, and the higher share of positives also makes test F1 look a bit better than it would on older years.
 - **Missing history:** our data starts in 2000, so a director's earlier career is invisible. Some of the "no history" films are not real debuts.
-- **Missing budgets:** the budget is missing for 51% of the training films and 67% of the test films. For those films the model only knows the budget is unknown, not what it was.
+- **Missing budgets:** the budget is missing for 51% of the training films and 68% of the test films. For those films the model only knows the budget is unknown, not what it was.
 - **Correlation, not cause:** SHAP shows what the model uses, not what makes critics like a film. A strong director history predicts good reviews in our data, it does not guarantee them.
 
 ### 6.4 SQ4: Will audiences like the film?
