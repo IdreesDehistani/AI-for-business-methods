@@ -1,7 +1,7 @@
 # BootlegPictures: Predicting a Film's Outcome Before We Buy It
 
 **AI Methods for Business, DDB Master, Amsterdam University of Applied Sciences, 2026-2027**
-**Team:** Audrey, Luca, Idrees, JP
+**Team:** Audrey (student num), Luca (student num), Idrees Dehistani (500992020), JP (student num)
 
 ---
 
