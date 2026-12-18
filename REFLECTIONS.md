@@ -56,4 +56,16 @@ Overall, it was a good team experience.
 
 ## JP (SQ4)
 
-<!-- TO BE WRITTEN BY JP: JP's reflection -->
+My part was SQ4: will audiences like the film? I also matched the sales data to the Metacritic films, cleaned the plot summaries, and built the shared notebook that turns the critic reviews into numbers with DistilBERT. For SQ4 I built three models (linear regression, random forest and a neural network), a decision rule for audience picks, and the SHAP and counterfactual explanations. I used Claude as a coding assistant and marked those cells.
+
+What I liked most was learning how to work with a lot of data: taking a big dataset, making sense of it, and asking what decisions you can actually make from it. That is a big part of why I applied for this program. What I found hardest was how confusing it can get, and how hard coding really is.
+
+Now that I have this experience, next time I would take more initiative. I was unfamiliar with this kind of work, so I followed more than I led. I would also focus early on what exactly the problem is and identify problems sooner, which is something we struggled with as a team.
+
+Feedback for my teammates:
+
+Luca is very responsible. When he had a task, it was done on time. His work could sometimes feel a bit rushed, so my advice would be to take a bit more time with it.
+
+Idrees was almost like our team captain and a good leader. He kept us on track. He sometimes overthinks things a little, so my advice would be to trust his first judgement more and make decisions a bit quicker.
+
+Audrey is a very good communicator and always kept the team updated. She could be a little unsure about her own work, so my advice would be to be more confident in the work she does.
