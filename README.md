@@ -189,7 +189,41 @@ The 70 and 50 cutoffs are round numbers we chose before looking at either split,
 
 ### 6.4 SQ4: Will audiences like the film?
 
-<!-- TO BE WRITTEN BY JP: JP's question -->
+The question. A film that subscribers enjoy is worth more to the platform than one they switch off. SQ4 predicts how audiences will rate a film, the Metacritic user score from 0 to 10, using only what the company knows when the film is offered. 6,773 films have a user score. The score is the average of many user votes, shown with one decimal: it takes 86 different values between 0.7 and 9.7, and only about 10% are whole numbers. So it is a regression problem: missing by 0.3 points is much better than missing by 3, and the mean absolute error (MAE) shows that. For the decision, the predicted score is turned into a cut-off afterwards.
+
+Features. Metascore, runtime, budget (log scale) with a `budget_missing` flag, release month, genre, age rating, studio type, creative type, a Sundance flag, and the track record of the director and the lead actor: how many earlier films they made and how audiences rated those films, counting only films released before this one.
+
+We also turned the critic reviews into numbers. Each review (at most 30 per film, only those published up to 7 days after release) was embedded with DistilBERT (`distilbert-base-uncased`), used as a frozen feature extractor with mean pooling, as in Level 1 of the transformer tutorial. The review vectors were averaged per film, and SVD, fitted on the training films, reduced the 768 numbers to 20 components (70% of the variance). We also added how much the critics disagree (the spread of their scores). Plot summaries are left out, because only about a third of the newer films have one.
+
+Models. Linear regression as the baseline, a random forest tuned with grid search, and a Keras neural network tuned with Keras Tuner's grid search. The network's lowest validation loss was at epoch 76, so the final network is trained for 76 epochs. The neural network had the best validation MAE (0.81, against 0.83 for the random forest and 0.84 for the linear regression), so it is the model we chose and explain.
+
+Results on the test years (2017 to 2019), never seen during training or tuning:
+
+| Model | MAE (points out of 10) | RMSE | R² |
+|---|---|---|---|
+| Always predict the average | 0.969 | 1.257 | -0.026 |
+| Linear regression (baseline) | 0.829 | 1.112 | 0.198 |
+| Random forest | 0.809 | 1.091 | 0.227 |
+| Neural network (chosen) | 0.834 | 1.124 | 0.179 |
+
+On the test years the random forest comes out slightly ahead. We still report the neural network, because we chose it on validation before looking at the test set. The gaps are 0.02 to 0.03 points, so the three models are practically tied. R² is lower than on validation (0.39) because the newer films score lower on average (6.66 in train against 6.38 in test) and vary less.
+
+What drives the prediction. SHAP on the test films shows that the metascore matters most by far: it moves the predicted score by about 0.55 points on average. Second is the critic review text, at about 0.17 points from the 20 SVD components together, so what critics write adds something beyond their score. Then come genre (drama and documentary push the score up) and the director's track record. Release month, studio type and the Sundance flag hardly matter.
+
+Answer to SQ4. Roughly. On films the model had never seen, it is off by about 0.8 points out of 10, against 0.97 for simply guessing the average. It works best for mixed films (5 to 7), where it is about 0.3 points too high on average. For films audiences liked (7 or higher) it is about 0.8 points too low, and for the 156 films audiences disliked (under 5) it is about 1.55 points too high. That last one is the costly mistake: those are the films the company would overpay for.
+
+Recommendations for the acquisition team:
+
+- Treat a film with a predicted score of 7 or higher as an audience pick: it supports a higher bid and a place in the promotion plan. On the test films, 58% of these picks were actually liked, against 35% for a random pick, and only 13 of 281 picks were disliked.
+- Don't raise the bid for a film predicted just under 7 on this score alone, because the model overrates films audiences end up disliking.
+- Don't count on release timing. Moving each test film to its best month raised the prediction by only 0.14 points on average. Counterfactuals for five films just under the cut-off found only small changes (a slightly different runtime or age rating). These show what the model reacts to, not what makes audiences like a film.
+
+Limitations.
+
+- Drift: audiences rated newer films more harshly (6.66 on average in train, 6.27 in validation, 6.38 in test), so a model trained on older films guesses a bit too high.
+- Review timing: 47% of the reviews have no date and are kept under the festival assumption, so the text features may be slightly optimistic.
+- Noisy target: a user score can be pulled down by a small number of very negative votes, which no feature can predict. Berlin, I Love You scored 1.5 with audiences, and the model predicted 5.5.
+- Correlation, not cause: SHAP and the counterfactuals show what the model uses, not what makes audiences like a film.
 
 ## 7. Summary of chosen models (test years 2017 to 2019)
 
