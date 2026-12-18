@@ -9,7 +9,20 @@ Each team member wrote their own reflection below. Every reflection covers what 
 
 ## Audrey (SQ1)
 
-<!-- TO BE WRITTEN BY AUDREY: Audrey's reflection -->
+Everyone in our team brought something the group needed, but everyone also has one thing to improve, including me. I also looked at how I worked with each person, because feedback goes both ways.
+
+Luca kept the group on track. He stuck to the planning and always knew what was done and what still had to happen, which helped us see where we were.
+His communication could be better. He did not really share his progress or changes, so we sometimes found out later than we should have. Because all notebooks use the same cleaned data, others could keep working with an old version. I could also have asked him for updates more often. In a next project, I would advise him to give a short update in the group chat after every work session, with what he finished, what he changed in shared files and what he is doing next.
+
+JP was really important for the team spirit. He made it fun to work together, which kept the motivation up during a busy period.
+He sometimes came late to meetings. That meant things had to be explained twice or decisions were made without him, which cost the group time. As a group, we could also have made clearer agreements about start times. My advice to him would be to be on time, or to let the group know beforehand when he will be late.
+
+Idrees knew a lot, was always positive and helped anyone who got stuck. His help also made the harder parts of the project easier for me to understand.
+His communication was the weak point for me. When he changed or decided something, we did not always know what or why. Because he built the master table, an unexplained change could affect everyone's model without us noticing. It would help if he wrote down his decisions and changes, for example in the README, so the rest of the group can follow them.
+
+Audrey (myself)
+I helped with the planning and organising, so we had a good overview of the tasks and deadlines.
+I could sometimes be negative when I did not fully understand something. That did not help the atmosphere and slowed me down, because I kept struggling on my own. The help was there, but I did not always ask in time. Next time, I want to ask questions earlier when something is unclear, and try to stay positive when something is difficult.
 
 ## Luca (SQ2)
 
