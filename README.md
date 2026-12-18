@@ -1,4 +1,4 @@
-# BootlegPictures: Predicting a Film's Outcome Before We Buy It
+# BootlegPictures: Predicting a Film's Outcome Before the Company Buys It
 
 **AI Methods for Business, DDB Master, Amsterdam University of Applied Sciences, 2026-2027**
 **Team:** Audrey (student num), Luca (student num), Idrees Dehistani (500992020), JP (student num)
@@ -7,20 +7,20 @@
 
 ## 1. The business problem
 
-BootlegPictures is a streaming platform (made up for this assignment) that buys the distribution rights to finished films before they are released. Films reach us in two ways: at festivals such as Sundance, or as direct offers from agencies and directors. Every year the acquisition team looks at hundreds of them and has to make four calls for each film:
+BootlegPictures is a streaming platform (made up for this assignment) that buys the distribution rights to finished films before they are released. Films reach the company in two ways: at festivals such as Sundance, or as direct offers from agencies and directors. Every year the acquisition team looks at hundreds of them and has to make four calls for each film:
 
-1. Should we buy it?
-2. How much should we pay?
+1. Should the company buy it?
+2. What should the buy plan be, and how much should the company pay?
 3. Should it get a cinema run first, or go straight to the platform?
-4. If the film hasn't been reviewed yet, should we buy now or wait for the critics?
+4. If the film hasn't been reviewed yet, should the company buy now or wait for the critics?
 
-Today these calls are based on gut feeling and on what worked in the past. Our goal is to replace that with models that predict how a film will do, using only what we know at the moment the film is offered to us.
+Today these calls are based on gut feeling and on what worked in the past. Our goal as consultants is to replace that with models that predict how a film will do, using only what the company knows at the moment the film is offered.
 
 **Stakeholder:** the BootlegPictures acquisition team.
 
 ## 2. Main research question
 
-**For a film offered to us, what commercial outcome should we expect, and how should that change our bid and release plan?**
+**For a film offered to BootlegPictures, what commercial outcome should the company expect, and how should that change the buy plan and release plan?**
 
 ### Answer
 
@@ -32,8 +32,8 @@ Each team member owns one sub-question and builds the full pipeline for it: feat
 
 | # | Sub-question | Target | Type | Films | Decision it supports | Owner |
 |---|---|---|---|---|---|---|
-| SQ1 | How much will the film earn? | `log_revenue`, the log of worldwide box office | Regression | 5,118 | Bid ceiling, for example at most X% of predicted revenue | Audrey |
-| SQ2 | Will the film lose money in cinemas? | `flop` = 1 if worldwide box office is below the production budget | Classification | 3,221 | Bid less or skip cinemas when the flop risk is high | Luca |
+| SQ1 | How much will the film earn? | `log_revenue`, the log of worldwide box office | Regression | 5,118 | Price limit in the buy plan, for example at most X% of predicted revenue | Audrey |
+| SQ2 | Will the film lose money in cinemas? | `flop` = 1 if worldwide box office is below the production budget | Classification | 3,221 | Offer less in the buy plan or skip cinemas when the flop risk is high | Luca |
 | SQ3 | Will critics like the film? | `critics_positive` = 1 if metascore is 61 or higher | Classification | 8,000 | For films offered before any reviews exist: buy now or wait | Idrees |
 | SQ4 | Will audiences like the film? | `userscore`, the Metacritic user score (0 to 10) | Regression | 6,773 | How strongly to promote the film on the platform after its cinema run | JP |
 
@@ -75,7 +75,7 @@ Imputation, scaling, encoding and SVD are learned on the training films only. Hy
 
 ### 5.3 What the models are allowed to see
 
-A model may only use information that exists when the film is offered to us. Anything known only after release would leak the answer.
+A model may only use information that exists when the film is offered to the company. Anything known only after release would leak the answer.
 
 | Allowed as input | Not allowed as input |
 |---|---|
@@ -146,7 +146,7 @@ Correlation, not cause: SHAP and the counterfactuals show what the model uses. T
 
 ### 6.3 SQ3: Will critics like the film? (Idrees)
 
-**The question.** Some films are offered to us before any critic has reviewed them. If we wait for the reviews, a competitor might buy the film first. If we buy early, we risk paying for a film the critics will dislike. SQ3 predicts, using only what is known before the reviews, whether critics will rate the film "generally favorable" (metascore of 61 or higher).
+**The question.** Some films are offered to BootlegPictures before any critic has reviewed them. If the company waits for the reviews, a competitor might buy the film first. If it buys early, it risks paying for a film the critics will dislike. SQ3 predicts, using only what is known before the reviews, whether critics will rate the film "generally favorable" (metascore of 61 or higher).
 
 **Features.** Budget and a missing-budget flag, runtime, season, age rating, creative type, studio type (major or independent), genre, whether the film is in a foreign language, and the track record of the director and the lead actor. The track record is the average metascore of their earlier films only, so the model never sees the future. When someone has no earlier film in our data, we fill in the training median and add a "no history" flag.
 
