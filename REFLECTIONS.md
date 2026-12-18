@@ -23,8 +23,6 @@ Audrey planned the notebook structure and was always clear about the status of t
 
 JP worked on the cleaning and the transformer features and kept everyone motivated towards the deadline. He was sometimes late to meetings or missed them, so decisions had to be repeated. A short message with his update when he can't make it would keep everyone in sync.
 
-In the end, it was a demanding project with a team that kept going until the end.
-
 ## Idrees (SQ3)
 
 My part was SQ3, predicting whether critics will like a film before any reviews come out. I also cleaned the Metacritic categories and built the master table that the whole team used for their models.
