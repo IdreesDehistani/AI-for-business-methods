@@ -93,9 +93,92 @@ A model may only use information that exists when the film is offered to the com
 
 ## 6. Results per sub-question
 
-### 6.1 SQ1: How much will the film earn?
+### 6.1 SQ1: How much will the film earn? (Audrey)
 
-<!-- TO BE WRITTEN BY AUDREY: Audrey's question -->
+**In short:** a film's revenue can be predicted roughly, but not precisely. The model explains about two thirds of the differences in revenue between new films (R² 0.67), but for a single film it is typically about 2.7 times off. That is not enough for an exact forecast, but it is enough to set a safe maximum price, especially when the production budget is known.
+
+**Why this matters for BootlegPictures.** Every offer starts with one question: what is this film worth? Without an estimate of its revenue, the acquisition team cannot tell whether a price is reasonable. That's why I predicted each film's worldwide box office from what is known at the moment it is offered. A few blockbusters earn hundreds of millions while most films earn very little, so the model predicts the *log* of revenue. 5,118 films have a known box office.
+
+**What the model looks at.**
+
+| Group | Features |
+|---|---|
+| Money | Budget (log scale) and a flag for a missing budget |
+| The film | Genre, runtime |
+| Critics | Metascore, number of critic reviews, 20 review components |
+| People | Director and cast experience, from earlier films only |
+
+The review components come from JP's DistilBERT embeddings of the critic reviews, which I standardised and reduced with SVD, fitted on the training films only. I also tried components from the plot summaries, but they made the validation error worse, so I left them out. In total, the model uses 53 features.
+
+An important lesson came from the experience features. My first version counted all of a director's or actor's films, including ones released *after* the film itself. That is leakage: the model would use information BootlegPictures cannot know yet. After counting only earlier films, these features became weaker, but honest.
+
+**Choosing the model.** I trained Ridge regression as a baseline, a random forest and a neural network (a scikit-learn MLP with layers of 128 and 64 neurons), and tuned each on the validation years. For the network, the loss per epoch showed the lowest validation loss at epoch 253. I picked the model with the lowest validation error, the random forest, before looking at the test set.
+
+| Model | Validation RMSE | Test RMSE (log) | Test R² | Within factor 2 | Typical error |
+|---|---|---|---|---|---|
+| Ridge regression (baseline) | 1.781 | 1.934 | 0.666 | 35.7% | 2.78× |
+| **Random forest (chosen)** | **1.747** | **1.928** | **0.668** | **36.7%** | **2.70×** |
+| Neural network | 1.752 | 1.983 | 0.649 | 37.0% | 2.75× |
+
+*Within factor 2: the prediction lies between half and double the real revenue.*
+
+The differences between the models are small. A more complex model doesn't help much here, because the model has no information about what really drives a hit: marketing, the number of cinemas, competition or word of mouth.
+
+**The budget makes the difference.**
+
+| Random forest, test films | Films | Test RMSE (log) | R² | Within factor 2 | Typical error |
+|---|---|---|---|---|---|
+| Budget known | 412 | 1.34 | 0.53 | 49% | 2.0× |
+| Budget missing | 564 | 2.26 | 0.19 | 28% | 3.9× |
+
+Without a budget, the model is almost twice as often far off. This is a real problem for the newest films: 58% of the test films have no known budget, against 27% of the training films.
+
+**What drives the prediction.**
+
+| Variable (SHAP, 200 test films) | Average impact |
+|---|---|
+| Budget known or missing | 0.82 |
+| Size of the budget | 0.69 |
+| Number of critic reviews | 0.67 |
+| What critics write (20 review components together) | 0.40 |
+| Metascore | 0.04 |
+| Genre (all genres together) | 0.03 |
+| Director experience | 0.01 |
+
+What surprised me most: *how many* critics write about a film matters much more than *how positive* they are. Genre and director experience looked important in the EDA, but once the model knows the budget, they add almost nothing. Big-budget films are often action or animation films, so the budget already carries that information.
+
+**What would have to change? (counterfactual)** For *The Belko Experiment*, predicted at $2.7M, I asked what would have to change to double the prediction to $5.5M.
+
+| | Budget | Metascore | Critic reviews | Predicted revenue |
+|---|---|---|---|---|
+| Original film | $5.0M | 44 | 19 | $2.7M |
+| More reviews, lower budget | $3.3M | 44 | 27 | $6.9M |
+| More reviews, higher Metascore | $5.0M | 61 | 29 | $8.4M |
+| Much bigger budget (not realistic) | $90.4M | 44 | 19 | $72.4M |
+
+The smallest changes all add critic reviews. A small film like this is held back mostly by the limited attention of critics, not by its quality.
+
+**From prediction to maximum price.** Because a single prediction can be far off, BootlegPictures should not pay based on the prediction itself. I lowered the prediction by the 25th percentile of the validation errors. This gives a careful estimate of about a third of the prediction (0.32×). The maximum price is a share of that careful estimate; I use 20% as an example, but the share is a business choice. On the test films, 73.4% earned at least the careful estimate.
+
+| Film | Predicted | Careful estimate | Maximum price (20%) | Actual revenue |
+|---|---|---|---|---|
+| Fifty Shades Darker | $92.2M | $29.6M | $5.9M | $381.4M |
+| Suspiria | $38.6M | $12.4M | $2.5M | $7.0M |
+
+For *Fifty Shades Darker*, paying the maximum price would have been very safe. *Suspiria* earned less than its careful estimate, so the maximum price protects against most errors, but not all of them.
+
+**Recommendations.**
+
+1. **Ask the seller for the production budget before making an offer.** It is the single most useful piece of information.
+2. **Treat the maximum price as a limit, not as the price to offer.**
+3. **Choose the share carefully.** A share lower than 20% means less risk, but also more films lost to other buyers.
+
+**Limitations.**
+
+- **The number of critic reviews** partly reflects how widely a film is released, not just the film itself. More reviews would not automatically make a film earn more.
+- **Missing budgets** make the newest films much harder to predict.
+- **Big hits are underestimated.** *Hotel Transylvania 3* was predicted at $125M, but earned $528M.
+- **SHAP and the counterfactuals** show what the model uses, not what causes a film to earn more.
 
 ### 6.2 SQ2: Will the film lose money in cinemas?
 
