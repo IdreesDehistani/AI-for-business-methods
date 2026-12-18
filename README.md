@@ -1,7 +1,7 @@
 # BootlegPictures: Predicting a Film's Outcome Before the Company Buys It
 
 **AI Methods for Business, DDB Master, Amsterdam University of Applied Sciences, 2026-2027**
-**Team:** Audrey (student num), Luca (student num), Idrees Dehistani (500992020), JP (student num)
+**Team:** Audrey (student num), Luca (student num), Idrees Dehistani (500992020), JP (500919806)
 
 ---
 
@@ -22,9 +22,6 @@ Today these calls are based on gut feeling and on what worked in the past. Our g
 
 **For a film offered to BootlegPictures, what commercial outcome should the company expect, and how should that change the buy plan and release plan?**
 
-### Answer
-
-<!-- TO BE WRITTEN: answer to the main research question (one teammate will add this) -->
 
 ## 3. Sub-questions
 
@@ -35,7 +32,7 @@ Each team member owns one sub-question and builds the full pipeline for it: feat
 | SQ1 | How much will the film earn? | `log_revenue`, the log of worldwide box office | Regression | 5,118 | Price limit in the buy plan, for example at most X% of predicted revenue | Audrey |
 | SQ2 | Will the film lose money in cinemas? | `flop` = 1 if worldwide box office is below the production budget | Classification | 3,221 | Offer less in the buy plan or skip cinemas when the flop risk is high | Luca |
 | SQ3 | Will critics like the film? | `critics_positive` = 1 if metascore is 61 or higher | Classification | 8,000 | For films offered before any reviews exist: buy now or wait | Idrees |
-| SQ4 | Will audiences like the film? | `userscore`, the Metacritic user score (0 to 10) | Regression | 6,773 | How strongly to promote the film on the platform after its cinema run | JP |
+| SQ4 | Will audiences like the film? | `userscore`, the Metacritic user score (0 to 10) | Regression | 6,773 |Whether the film is an audience pick , which supports a higher bid and a place in the promotion plan | JP |
 
 A metascore of 61 is where Metacritic's "generally favorable" range starts, which is why we use it as the cutoff for SQ3.
 
@@ -210,7 +207,7 @@ Situation	Flops (train films)	What to do
 All films (base rate)	28%	
 Metascore 80 or higher	8%	Cinema release, normal bid
 Metascore below 40	36%	Bid lower or release on the platform only
-Budget $1M to $20M	35%	Check the model's flop risk before planning a cinema run
+Budget $1M to $25M	35%	Check the model's flop risk before planning a cinema run
 Budget over $100M	8%	Flop risk is low; use SQ1 to set the bid
 Major studio	21%	
 Independent studio	40%	Bid lower unless the reviews are strong
@@ -332,4 +329,4 @@ Every model was chosen on the validation years before the test set was used.
 
 ## 9. Code marking
 
-Every code cell starts with its author's marker: `# Author: Audrey`, `# === LUCA ===`, `#Idrees (Ai-Assisted, Claude)` or `# === JP ===`. Cells drafted with help from an LLM are marked as such, and code adapted from the course tutorials names the tutorial, as the module guide requires. A few cells that only connect the notebooks to each other are marked `# === INTEGRATION | LLM-generated (Claude Code) ===`.
+Every code cell starts with its author's marker: `# Author: Audrey`, `# === LUCA ===`, `#Idrees (Ai-Assisted, Claude)` or `# === JP ===`. Cells drafted with help from an LLM are marked as such, and code adapted from the course tutorials names the tutorial, as the module guide requires. 
