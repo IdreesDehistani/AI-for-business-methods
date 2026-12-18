@@ -13,7 +13,17 @@ Each team member wrote their own reflection below. Every reflection covers what 
 
 ## Luca (SQ2)
 
-<!-- TO BE WRITTEN BY LUCA: Luca's reflection -->
+My part was the downside-risk question: will a film lose money in cinemas? I built the shared feature set (imputation, outlier flags, director and cast history), the review embeddings with SVD, and the flop models and explainability. At the end I also helped combine everyone's work into the final notebooks. The biggest thing I learned is how easily leakage gets into a pipeline. Features like the number of reviews or a model fitted on all years look harmless, but they quietly use information you would not have at the moment of the decision. Thinking "what do we know on the day we bid?" changed how I built every step.
+
+What went less well was the start. We spent too long on a first business question that descriptive statistics could already answer, and we had to reframe it halfway through, which meant redoing work. If I did this again, I would first take the time to understand what the course expects and test our question against the brief before writing any code. I used Claude as a coding assistant throughout and marked its contributions. It made me faster, but it could not tell us whether our question was a good one.
+
+Idrees built the cleaning pipeline and the master dataset that all four models depend on, and he kept the team on board with a constant stream of ideas. Sometimes, though, he put pressure on the group when it wasn't needed. I would suggest raising a concern together with a concrete proposal, so his energy turns into action instead of stress.
+
+Audrey planned the notebook structure and was always clear about the status of the project and her part, which made coordinating easier. As a next step, I would suggest she takes on a larger share of the technical integration, so her organising role is backed by hands-on experience with the full pipeline.
+
+JP worked on the cleaning and the transformer features and kept everyone motivated towards the deadline. He was sometimes late to meetings or missed them, so decisions had to be repeated. A short message with his update when he can't make it would keep everyone in sync.
+
+Overall, it was a demanding project with a team that kept going until the end.
 
 ## Idrees (SQ3)
 
